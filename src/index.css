@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..900;1,300..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Space+Grotesk:wght@300..700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Space Grotesk", sans-serif;
+}
+
+/* Custom styles for high fidelity */
+body {
+  font-family: var(--font-sans);
+  background-color: #050505; /* Sleek Interface theme background */
+  color: #e0e0e0; /* Sleek Interface theme text */
+}
+
+/* Smooth custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #18181b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Heatmap flashing animation rules */
+@keyframes green-flash-pulse {
+  0% { box-shadow: 0 0 12px rgba(16, 185, 129, 0.4); border-color: rgba(16, 185, 129, 0.8); }
+  100% { box-shadow: 0 0 0px transparent; border-color: transparent; }
+}
+
+@keyframes red-flash-pulse {
+  0% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.4); border-color: rgba(239, 68, 68, 0.8); }
+  100% { box-shadow: 0 0 0px transparent; border-color: transparent; }
+}
+
+.animate-glowing-green {
+  animation: green-flash-pulse 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-glowing-red {
+  animation: red-flash-pulse 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

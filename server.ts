@@ -1,7 +1,25 @@
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import yahooFinance from "yahoo-finance2";
+import yahooFinanceModule from "yahoo-finance2";
+
+// Dynamic instantiation that works across both dev (ES3/ESM) and production (CommonJS bundle)
+function getYahooFinanceInstance() {
+  const mod: any = yahooFinanceModule;
+  let ClassConstructor: any = null;
+  if (typeof mod === "function" && mod.prototype?.constructor?.name === "YahooFinance") {
+    ClassConstructor = mod;
+  } else if (mod && typeof mod.default === "function" && mod.default.prototype?.constructor?.name === "YahooFinance") {
+    ClassConstructor = mod.default;
+  } else if (mod && typeof mod.default?.default === "function" && mod.default.default.prototype?.constructor?.name === "YahooFinance") {
+    ClassConstructor = mod.default.default;
+  } else {
+    ClassConstructor = mod.default || mod;
+  }
+  return new ClassConstructor();
+}
+
+const yahooFinance = getYahooFinanceInstance();
 
 async function startServer() {
   const app = express();

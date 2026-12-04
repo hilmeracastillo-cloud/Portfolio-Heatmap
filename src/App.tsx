@@ -29,7 +29,7 @@ import {
 export default function App() {
   // --- States ---
   const [stocks, setStocks] = useState<Stock[]>(() => {
-    const saved = localStorage.getItem("finviz_portfolio_stocks_v5");
+    const saved = localStorage.getItem("finviz_portfolio_stocks_v6");
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -50,8 +50,8 @@ export default function App() {
   const [lastRealtimeUpdate, setLastRealtimeUpdate] = useState<string | null>(null);
   const [realtimeError, setRealtimeError] = useState<string | null>(null);
 
-  // Simulation controls
-  const [isPaused, setIsPaused] = useState(false);
+  // Simulation controls (start paused so exact portfolio figures match across devices/deployments)
+  const [isPaused, setIsPaused] = useState(true);
   const [tickSpeed, setTickSpeed] = useState(1500); // ms per update tick
   const [marketMode, setMarketMode] = useState<"bullish" | "bearish" | "volatile" | "sideways">("bullish");
 
@@ -156,7 +156,7 @@ export default function App() {
         });
 
         // Safe storage save
-        localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(updated));
+        localStorage.setItem("finviz_portfolio_stocks_v6", JSON.stringify(updated));
 
         // Update selected stock state if it was ticked
         if (selectedStock) {
@@ -262,7 +262,7 @@ export default function App() {
         }
         return item;
       });
-      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(copy));
+      localStorage.setItem("finviz_portfolio_stocks_v6", JSON.stringify(copy));
       return copy;
     });
 
@@ -319,7 +319,7 @@ export default function App() {
 
     setStocks(prev => {
       const advanced = [newStock, ...prev];
-      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(advanced));
+      localStorage.setItem("finviz_portfolio_stocks_v6", JSON.stringify(advanced));
       
       // Seed pre-filled sparkline history
       setPriceHistory(hist => {
@@ -380,7 +380,7 @@ export default function App() {
           });
           
           // Save to localstorage
-          localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(updated));
+          localStorage.setItem("finviz_portfolio_stocks_v6", JSON.stringify(updated));
           return updated;
         });
 
@@ -419,7 +419,7 @@ export default function App() {
   const handleResetToSystemDefaults = () => {
     if (window.confirm("¿Seguro que deseas restaurar tu portfolio con las posiciones y cantidades de Noviembre 2026? Se borrarán tus cambios.")) {
       setStocks(INITIAL_STOCKS);
-      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(INITIAL_STOCKS));
+      localStorage.setItem("finviz_portfolio_stocks_v6", JSON.stringify(INITIAL_STOCKS));
       
       const apple = INITIAL_STOCKS.find(s => s.ticker === "AAPL");
       if (apple) {
@@ -439,7 +439,7 @@ export default function App() {
         ...s,
         prevPrice: s.price,
       }));
-      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(resetedPrice));
+      localStorage.setItem("finviz_portfolio_stocks_v6", JSON.stringify(resetedPrice));
       return resetedPrice;
     });
   };

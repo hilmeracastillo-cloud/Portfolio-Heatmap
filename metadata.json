@@ -1,5 +1,5 @@
 {
-  "name": "Finviz Portfolio Heatmap",
+  "name": "Portfolio Castillo Uria",
   "description": "Un heatmap en tiempo real estilo Finviz que presenta los cambios de valor del portfolio de acciones, con detalles al pasar el cursor (hover).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

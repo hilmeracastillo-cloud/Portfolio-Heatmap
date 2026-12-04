@@ -29,7 +29,7 @@ import {
 export default function App() {
   // --- States ---
   const [stocks, setStocks] = useState<Stock[]>(() => {
-    const saved = localStorage.getItem("finviz_portfolio_stocks_v4");
+    const saved = localStorage.getItem("finviz_portfolio_stocks_v5");
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -156,7 +156,7 @@ export default function App() {
         });
 
         // Safe storage save
-        localStorage.setItem("finviz_portfolio_stocks_v4", JSON.stringify(updated));
+        localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(updated));
 
         // Update selected stock state if it was ticked
         if (selectedStock) {
@@ -262,7 +262,7 @@ export default function App() {
         }
         return item;
       });
-      localStorage.setItem("finviz_portfolio_stocks_v4", JSON.stringify(copy));
+      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(copy));
       return copy;
     });
 
@@ -319,7 +319,7 @@ export default function App() {
 
     setStocks(prev => {
       const advanced = [newStock, ...prev];
-      localStorage.setItem("finviz_portfolio_stocks_v4", JSON.stringify(advanced));
+      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(advanced));
       
       // Seed pre-filled sparkline history
       setPriceHistory(hist => {
@@ -380,7 +380,7 @@ export default function App() {
           });
           
           // Save to localstorage
-          localStorage.setItem("finviz_portfolio_stocks_v4", JSON.stringify(updated));
+          localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(updated));
           return updated;
         });
 
@@ -417,9 +417,9 @@ export default function App() {
   };
 
   const handleResetToSystemDefaults = () => {
-    if (window.confirm("¿Seguro que deseas restaurar tu portfolio con las posiciones y cantidades originales del PDF? Se borrarán tus cambios.")) {
+    if (window.confirm("¿Seguro que deseas restaurar tu portfolio con las posiciones y cantidades de Noviembre 2026? Se borrarán tus cambios.")) {
       setStocks(INITIAL_STOCKS);
-      localStorage.setItem("finviz_portfolio_stocks_v4", JSON.stringify(INITIAL_STOCKS));
+      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(INITIAL_STOCKS));
       
       const apple = INITIAL_STOCKS.find(s => s.ticker === "AAPL");
       if (apple) {
@@ -439,7 +439,7 @@ export default function App() {
         ...s,
         prevPrice: s.price,
       }));
-      localStorage.setItem("finviz_portfolio_stocks_v4", JSON.stringify(resetedPrice));
+      localStorage.setItem("finviz_portfolio_stocks_v5", JSON.stringify(resetedPrice));
       return resetedPrice;
     });
   };
@@ -566,7 +566,7 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight text-white uppercase">
-                  PORTFOLIO <span className="text-[#10b981]">HEATMAP</span>
+                  PORTFOLIO <span className="text-[#10b981]">CASTILLO URIA</span>
                 </h1>
                 <span className="text-[10px] bg-[#10b981]/10 text-[#34d399] border border-[#10b981]/20 px-1.5 py-0.2 rounded font-sans uppercase font-bold">
                   PRO
@@ -632,7 +632,7 @@ export default function App() {
               title="Restaurar portfolio original"
             >
               <RotateCcw className="w-3.5 h-3.5 text-zinc-400" />
-              Restaurar de PDF
+              Restaurar Nov 2026
             </button>
 
             {/* Real-Time Stock Quotes On Demand Button */}
@@ -1259,7 +1259,7 @@ export default function App() {
       {/* FOOTER BAR */}
       <footer className="border-t border-[#222222] bg-[#111111] py-4 px-6 text-center text-xs text-zinc-500 mt-auto" id="app-footer-bar">
         <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
-          <p>© 2026 Portfolio Heatmap. Desarrollado con precisión matemática de mosaico squarificado.</p>
+          <p>© 2026 Portfolio Castillo Uria. Desarrollado con precisión matemática de mosaico squarificado.</p>
           <div className="flex items-center gap-3 font-mono text-[10px]">
             <span>Datos móviles actualizados constantemente</span>
             <span className="text-zinc-700">|</span>

@@ -1,29 +1,45 @@
 import express from "express";
 import path from "path";
-import { createServer as createViteServer } from "vite";
+import fs from "fs";
 import yahooFinanceModule from "yahoo-finance2";
 
-// Dynamic instantiation that works across both dev (ES3/ESM) and production (CommonJS bundle)
+// Safe dynamic extraction/instantiation that works across dev (ESM) and production (CommonJS bundle with esbuild)
 function getYahooFinanceInstance() {
-  const mod: any = yahooFinanceModule;
-  let ClassConstructor: any = null;
-  if (typeof mod === "function" && mod.prototype?.constructor?.name === "YahooFinance") {
-    ClassConstructor = mod;
-  } else if (mod && typeof mod.default === "function" && mod.default.prototype?.constructor?.name === "YahooFinance") {
-    ClassConstructor = mod.default;
-  } else if (mod && typeof mod.default?.default === "function" && mod.default.default.prototype?.constructor?.name === "YahooFinance") {
-    ClassConstructor = mod.default.default;
-  } else {
-    ClassConstructor = mod.default || mod;
+  let mod: any = yahooFinanceModule;
+  
+  // Unpack default exports if they are nested by loaders/bundlers
+  if (mod && mod.default) {
+    if (mod.default.default) {
+      mod = mod.default.default;
+    } else {
+      mod = mod.default;
+    }
   }
-  return new ClassConstructor();
+
+  // If mod is already an instance (it has the methods we need, e.g. `quote`), return it directly
+  if (mod && typeof mod === "object" && typeof mod.quote === "function") {
+    return mod;
+  }
+
+  // Else if it's a class constructor, instantiate it
+  if (typeof mod === "function") {
+    try {
+      return new mod();
+    } catch (e) {
+      console.warn("Could not instantiate yahoo-finance module with 'new', returning fallback:", e);
+      return mod;
+    }
+  }
+
+  // Fallback to whatever we resolved
+  return mod;
 }
 
 const yahooFinance = getYahooFinanceInstance();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 
   app.use(express.json());
 
@@ -90,20 +106,26 @@ async function startServer() {
   });
 
   // Vite integration middleware configuration
-  if (process.env.NODE_ENV !== "production") {
+  const distPath = path.join(process.cwd(), "dist");
+  const isProduction =
+    process.env.NODE_ENV === "production" ||
+    process.env.NODE_ENV === "staging" ||
+    !fs.existsSync(path.join(process.cwd(), "server.ts"));
+
+  if (isProduction) {
+    console.log("Running in production mode. Serving static files from ./dist...");
+    app.use(express.static(distPath));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  } else {
     console.log("Running in development mode. Initializing Vite middleware...");
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
-  } else {
-    console.log("Running in production mode. Serving static files from ./dist...");
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
-    });
   }
 
   app.listen(PORT, "0.0.0.0", () => {

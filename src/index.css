@@ -8,14 +8,45 @@
 }
 
 /* Custom styles for high fidelity */
-html,
+html {
+  height: auto;
+  min-height: 100%;
+  background-color: #050505; /* Sleek Interface theme background */
+  overflow-x: clip;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 body {
+  margin: 0;
+  height: auto;
+  min-height: 100%;
   font-family: var(--font-sans);
   background-color: #050505; /* Sleek Interface theme background */
   color: #e0e0e0; /* Sleek Interface theme text */
-  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
+}
+
+#root {
+  min-height: 100dvh;
+  width: 100%;
+}
+
+/* Sector row items: full-width vertical stack on portrait mobile, proportional horizontal flex on sm+ */
+.sector-row-item {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+@media (min-width: 640px) {
+  .sector-row-item {
+    width: auto;
+    flex-basis: var(--sector-basis, 33.333%);
+    flex-grow: var(--sector-grow, 1);
+    flex-shrink: 1;
+  }
 }
 
 /* Safe-area support for notched phones & tablets in portrait and landscape */

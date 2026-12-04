@@ -154,8 +154,13 @@ const SectorTreemapBox: React.FC<SectorTreemapBoxProps> = ({
 
   return (
     <div
-      style={{ flexBasis: `${widthPercent}%`, flexGrow: widthPercent }}
-      className={`flex flex-col border ${colorMeta.border} bg-[#0d0d10] rounded overflow-hidden min-w-0 ${rowHeightClass}`}
+      style={
+        {
+          "--sector-basis": `${widthPercent}%`,
+          "--sector-grow": widthPercent,
+        } as React.CSSProperties
+      }
+      className={`sector-row-item flex flex-col border ${colorMeta.border} bg-[#0d0d10] rounded overflow-hidden min-w-0 ${rowHeightClass}`}
       id={`sector-card-${group.sector.toLowerCase().replace(/\s+/g, "-")}`}
     >
       {/* Always-visible, crisp Sector Header */}
@@ -500,7 +505,7 @@ export default function Heatmap({
     <div
       ref={wrapperRef}
       onMouseMove={handleMouseMove}
-      className="relative flex flex-col h-full select-none"
+      className="relative flex flex-col w-full select-none"
       id="heatmap-section"
     >
       {/* Legend, Status & View Mode Bar */}
@@ -709,9 +714,14 @@ export default function Heatmap({
                         type="button"
                         key={`sector-only-tile-${group.sector}`}
                         onClick={() => setFocusedSector(group.sector)}
-                        style={{ flexBasis: `${widths[idx]}%`, flexGrow: widths[idx] }}
+                        style={
+                          {
+                            "--sector-basis": `${widths[idx]}%`,
+                            "--sector-grow": widths[idx],
+                          } as React.CSSProperties
+                        }
                         className={`
-                          relative border rounded p-3 sm:p-4 flex flex-col justify-between text-left overflow-hidden min-w-0 transition-all duration-300 cursor-pointer touch-manipulation active:brightness-125
+                          sector-row-item relative border rounded p-3 sm:p-4 flex flex-col justify-between text-left overflow-hidden min-w-0 transition-all duration-300 cursor-pointer touch-manipulation active:brightness-125
                           ${cardHeightClass}
                           ${getChangeColorClass(group.changePercent)}
                           ${opacityClass}

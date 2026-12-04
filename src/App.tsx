@@ -568,7 +568,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#050505] text-[#e0e0e0] flex flex-col antialiased overflow-x-hidden">
+    <div className="min-h-dvh bg-[#050505] text-[#e0e0e0] flex flex-col antialiased overflow-x-clip">
       {/* HEADER BAR */}
       <header className="border-b border-[#222222] bg-[#111111]" id="app-header">
         <div className="max-w-[1600px] mx-auto safe-x py-3 sm:py-4 landscape-compact-header flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -800,7 +800,7 @@ export default function App() {
         </div>
 
         {/* REAL HEATMAP VISUALIZER BOX */}
-        <div className="flex-1 bg-[#111111] border border-[#222222] rounded overflow-hidden flex flex-col shadow-xl">
+        <div className="bg-[#111111] border border-[#222222] rounded flex flex-col shadow-xl">
           <Heatmap
             stocks={stocks}
             searchQuery={searchQuery}
@@ -866,7 +866,7 @@ export default function App() {
       {/* RESPONSIVE DRAWER / SIDE OVER PANEL */}
       <div
         className={`fixed top-0 right-0 z-50 h-dvh w-full max-w-[100vw] sm:max-w-md md:max-w-lg bg-[#111111] border-l border-[#222222] shadow-2xl flex flex-col safe-drawer transform transition-transform duration-300 ease-in-out ${
-          isSidePanelOpen ? "translate-x-0" : "translate-x-full"
+          isSidePanelOpen ? "translate-x-0 pointer-events-auto visible" : "translate-x-full pointer-events-none invisible"
         }`}
         id="responsive-drawer-overlay"
       >
@@ -926,7 +926,7 @@ export default function App() {
         </div>
 
         {/* SCROLLABLE PANEL CONTENT */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs" id="drawer-scroll-area">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 text-xs" id="drawer-scroll-area">
           {/* ACTIVE TAB CONTENTS */}
           
           {/* TAB 1: SELECTED STOCK UTILITY & GRAPH */}

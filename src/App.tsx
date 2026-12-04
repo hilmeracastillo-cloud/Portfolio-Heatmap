@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Stock } from "./types";
 import { INITIAL_STOCKS, SECTOR_COLORS } from "./data/stocks";
 import Heatmap from "./components/Heatmap";
+import FeaturesModal from "./components/FeaturesModal";
 import {
   TrendingUp,
   TrendingDown,
@@ -21,6 +22,7 @@ import {
   DollarSign,
   PieChart,
   HelpCircle,
+  BookOpen,
   ExternalLink,
   RefreshCw,
   X
@@ -61,6 +63,7 @@ export default function App() {
   // Active info panel tab
   const [activeTab, setActiveTab] = useState<"selected" | "list" | "sectors">("selected");
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
+  const [isFeaturesOpen, setIsFeaturesOpen] = useState(false);
 
   // Editing shares form helper states
   const [editQuantityVal, setEditQuantityVal] = useState("");
@@ -106,20 +109,26 @@ export default function App() {
     }
   }, []);
 
-  // Lock background scroll and allow Escape key while side drawer is open
+  // Lock background scroll while side drawer or features guide modal is open
   useEffect(() => {
-    if (!isSidePanelOpen) return;
+    if (!isSidePanelOpen && !isFeaturesOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsSidePanelOpen(false);
+      if (e.key === "Escape") {
+        if (isFeaturesOpen) {
+          setIsFeaturesOpen(false);
+        } else if (isSidePanelOpen) {
+          setIsSidePanelOpen(false);
+        }
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isSidePanelOpen]);
+  }, [isSidePanelOpen, isFeaturesOpen]);
 
   // --- Live-Simulation Loop ---
   useEffect(() => {
@@ -675,12 +684,24 @@ export default function App() {
             {/* Slider / Drawer Open Button */}
             <button
               onClick={() => setIsSidePanelOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded border border-[#10b981]/40 bg-[#064e3b]/10 hover:bg-[#064e3b]/20 text-[#34d399] hover:text-[#58f3be] transition-all text-[11px] font-semibold cursor-pointer whitespace-nowrap ml-auto sm:ml-0"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded border border-[#10b981]/40 bg-[#064e3b]/10 hover:bg-[#064e3b]/20 text-[#34d399] hover:text-[#58f3be] transition-all text-[11px] font-semibold cursor-pointer whitespace-nowrap"
               title="Abrir panel de transacciones, sectores y detalles de acciones"
             >
               <Briefcase className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Transacciones y Sectores</span>
               <span className="sm:hidden">Panel</span>
+            </button>
+
+            {/* Features / Funcionalidades Guide Button */}
+            <button
+              onClick={() => setIsFeaturesOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded border border-[#2a2a2e] bg-[#16161a] hover:bg-[#222228] text-zinc-200 hover:text-white transition-all text-[11px] font-semibold cursor-pointer whitespace-nowrap ml-auto sm:ml-0"
+              title="Ver significado y funcionamiento de cada botón y funcionalidad"
+              id="features-guide-button"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+              <span className="hidden sm:inline">Funcionalidades</span>
+              <span className="sm:hidden">Features</span>
             </button>
           </div>
 
@@ -1279,6 +1300,9 @@ export default function App() {
           <span className="text-[#34d399] font-bold">Modo Portátil</span>
         </div>
       </div>
+
+      {/* FEATURES & FUNCTIONALITIES GUIDE MODAL */}
+      <FeaturesModal isOpen={isFeaturesOpen} onClose={() => setIsFeaturesOpen(false)} />
 
       {/* FOOTER BAR */}
       <footer className="border-t border-[#222222] bg-[#111111] py-3.5 sm:py-4 safe-x safe-bottom text-center text-xs text-zinc-500 mt-auto" id="app-footer-bar">

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Stock } from "../types";
 import { squarify, LaidOutNode, TreemapNode } from "../utils/treemap";
 import { SECTOR_COLORS } from "../data/stocks";
-import { TrendingUp, TrendingDown, Layers, Sparkles, LayoutGrid, Square } from "lucide-react";
+import { TrendingUp, TrendingDown, Layers, Sparkles, LayoutGrid, Square, PieChart, ArrowLeft } from "lucide-react";
 
 interface HeatmapProps {
   stocks: Stock[];
@@ -19,15 +19,15 @@ interface SectorGroup {
   sector: string;
   stocks: Stock[];
   value: number;
+  dollarValue: number;
+  prevDollarValue: number;
+  changeDollar: number;
+  changePercent: number;
   percentage: number;
 }
 
-// Helper for stock background colors and borders based on percentage changes
-function getStockColorClass(stock: Stock) {
-  const price = stock.price;
-  const prev = stock.prevPrice;
-  const change = prev > 0 ? ((price - prev) / prev) * 100 : 0;
-
+// Helper for background colors and borders based on percentage changes
+function getChangeColorClass(change: number) {
   if (change >= 3.0) return "bg-[#059669] border-[#34d399] hover:bg-[#10b981] text-white";
   if (change >= 1.5) return "bg-[#065f46] border-[#059669] hover:bg-[#047857] text-[#e6f4ea]";
   if (change >= 0.5) return "bg-[#022c22] border-[#065f46] hover:bg-[#064e3b] text-[#a7f3d0]";
@@ -36,6 +36,13 @@ function getStockColorClass(stock: Stock) {
   if (change <= -0.5) return "bg-[#4c0519] border-[#9f1239] hover:bg-[#881337] text-[#fecdd3]";
 
   return "bg-[#18181b] border-[#3f3f46] hover:bg-[#27272a] text-[#d4d4d8]";
+}
+
+function getStockColorClass(stock: Stock) {
+  const price = stock.price;
+  const prev = stock.prevPrice;
+  const change = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+  return getChangeColorClass(change);
 }
 
 function formatCurrency(val: number) {
@@ -284,7 +291,8 @@ export default function Heatmap({
 }: HeatmapProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const classicContainerRef = useRef<HTMLDivElement>(null);
-  const [layoutMode, setLayoutMode] = useState<"rows" | "classic">("rows");
+  const [layoutMode, setLayoutMode] = useState<"rows" | "sectors" | "classic">("rows");
+  const [focusedSector, setFocusedSector] = useState<string | null>(null);
   const [classicDimensions, setClassicDimensions] = useState({ width: 800, height: 500 });
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
   const [activeTooltipStock, setActiveTooltipStock] = useState<Stock | null>(null);
@@ -354,10 +362,18 @@ export default function Heatmap({
       .map((sector) => {
         const sectorStocks = sectorsMap[sector];
         const value = sectorStocks.reduce((sum, s) => sum + getStockSize(s), 0);
+        const dollarValue = sectorStocks.reduce((sum, s) => sum + s.quantity * s.price, 0);
+        const prevDollarValue = sectorStocks.reduce((sum, s) => sum + s.quantity * s.prevPrice, 0);
+        const changeDollar = dollarValue - prevDollarValue;
+        const changePercent = prevDollarValue > 0 ? (changeDollar / prevDollarValue) * 100 : 0;
         return {
           sector,
           stocks: sectorStocks,
           value,
+          dollarValue,
+          prevDollarValue,
+          changeDollar,
+          changePercent,
           percentage: total > 0 ? (value / total) * 100 : 0,
         };
       })
@@ -510,22 +526,43 @@ export default function Heatmap({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-zinc-400">
-          {/* Layout Mode Toggle: 3 Filas vs Clásico */}
+          {/* Layout Mode Toggle: 3 Líneas vs Solo Sectores vs Mosaico */}
           <div className="flex items-center gap-0.5 bg-[#050505] border border-[#222222] p-0.5 rounded">
             <button
-              onClick={() => setLayoutMode("rows")}
+              onClick={() => {
+                setLayoutMode("rows");
+                setFocusedSector(null);
+              }}
               className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer ${
                 layoutMode === "rows"
                   ? "bg-[#222222] text-white font-semibold"
                   : "text-zinc-500 hover:text-zinc-300"
               }`}
-              title="Organizar sectores en 3 líneas horizontales para leer cada grupo con claridad"
+              title="Organizar sectores y acciones en 3 líneas horizontales"
             >
               <LayoutGrid className="w-3 h-3" />
               <span>3 Líneas</span>
             </button>
             <button
-              onClick={() => setLayoutMode("classic")}
+              onClick={() => {
+                setLayoutMode("sectors");
+                setFocusedSector(null);
+              }}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer ${
+                layoutMode === "sectors"
+                  ? "bg-[#222222] text-white font-semibold"
+                  : "text-zinc-500 hover:text-zinc-300"
+              }`}
+              title="Ver únicamente el resumen visual de sectores industriales"
+            >
+              <PieChart className="w-3 h-3" />
+              <span>Sectores</span>
+            </button>
+            <button
+              onClick={() => {
+                setLayoutMode("classic");
+                setFocusedSector(null);
+              }}
               className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-all cursor-pointer ${
                 layoutMode === "classic"
                   ? "bg-[#222222] text-white font-semibold"
@@ -599,8 +636,136 @@ export default function Heatmap({
             );
           })}
         </div>
+      ) : layoutMode === "sectors" ? (
+        /* MODE 2: SECTORS-ONLY HEATMAP VIEW (WITH TAP-TO-DRILL-DOWN) */
+        <div className="flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#08080a]" id="sectors-only-visualizer">
+          {focusedSector ? (
+            (() => {
+              const targetGroup = sectorGroups.find((g) => g.sector === focusedSector);
+              if (!targetGroup) return null;
+              return (
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <button
+                      onClick={() => setFocusedSector(null)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#2a2a2a] bg-[#141418] hover:bg-[#1e1e24] text-zinc-200 text-xs font-semibold transition-all cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5 text-[#34d399]" />
+                      <span>Volver a todos los sectores</span>
+                    </button>
+                    <div className="text-[11px] font-mono text-zinc-400">
+                      {targetGroup.stocks.length} posiciones · {formatCurrency(targetGroup.dollarValue)} ({targetGroup.percentage.toFixed(1)}%)
+                    </div>
+                  </div>
+                  <SectorTreemapBox
+                    group={targetGroup}
+                    widthPercent={100}
+                    rowHeightClass="h-[52dvh] min-h-[340px] sm:h-[58dvh] sm:min-h-[420px]"
+                    sizingBasis={sizingBasis}
+                    searchQuery={searchQuery}
+                    hoveredStock={hoveredStock}
+                    onSelectStock={onSelectStock}
+                    onHoverEnter={handleMouseEnterStock}
+                    onHoverLeave={handleMouseLeaveStock}
+                  />
+                </div>
+              );
+            })()
+          ) : (
+            sectorRows.map((row, rowIndex) => {
+              const widths = computeRowWidths(row);
+              const sectorCardHeights = [
+                "min-h-[135px] sm:h-[185px] lg:h-[210px]",
+                "min-h-[125px] sm:h-[165px] lg:h-[185px]",
+                "min-h-[120px] sm:h-[155px] lg:h-[170px]",
+              ];
+              const cardHeightClass = sectorCardHeights[rowIndex] || sectorCardHeights[2];
+
+              return (
+                <div
+                  key={`sector-only-row-${rowIndex}`}
+                  className="flex flex-col sm:flex-row gap-2 sm:gap-2.5 w-full"
+                >
+                  {row.map((group, idx) => {
+                    const isSearching = searchQuery.trim().length > 0;
+                    const q = searchQuery.toLowerCase();
+                    const isMatched =
+                      isSearching &&
+                      (group.sector.toLowerCase().includes(q) ||
+                        group.stocks.some(
+                          (s) => s.ticker.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)
+                        ));
+
+                    const opacityClass = isSearching && !isMatched ? "opacity-25 saturate-50" : "opacity-100";
+                    const matchRing = isMatched ? "ring-2 ring-indigo-400" : "";
+                    const topTickers = [...group.stocks]
+                      .sort((a, b) => getStockSize(b) - getStockSize(a))
+                      .slice(0, 3)
+                      .map((s) => s.ticker)
+                      .join(" · ");
+
+                    return (
+                      <button
+                        type="button"
+                        key={`sector-only-tile-${group.sector}`}
+                        onClick={() => setFocusedSector(group.sector)}
+                        style={{ flexBasis: `${widths[idx]}%`, flexGrow: widths[idx] }}
+                        className={`
+                          relative border rounded p-3 sm:p-4 flex flex-col justify-between text-left overflow-hidden min-w-0 transition-all duration-300 cursor-pointer touch-manipulation active:brightness-125
+                          ${cardHeightClass}
+                          ${getChangeColorClass(group.changePercent)}
+                          ${opacityClass}
+                          ${matchRing}
+                        `}
+                        id={`sector-summary-${group.sector.toLowerCase().replace(/\s+/g, "-")}`}
+                        title={`Haz clic para ver las ${group.stocks.length} acciones de ${group.sector}`}
+                      >
+                        {/* Top row: Sector name & portfolio weight */}
+                        <div className="flex items-start justify-between gap-2 w-full">
+                          <div className="min-w-0">
+                            <span className="block text-xs sm:text-sm lg:text-base font-bold uppercase tracking-wide leading-tight truncate">
+                              {group.sector}
+                            </span>
+                            <span className="text-[10px] opacity-75 font-mono">
+                              {group.stocks.length} {group.stocks.length === 1 ? "activo" : "activos"}
+                            </span>
+                          </div>
+                          <span className="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-black/30 border border-white/10 shrink-0">
+                            {group.percentage.toFixed(1)}%
+                          </span>
+                        </div>
+
+                        {/* Center: Performance % & Total Value */}
+                        <div className="my-2">
+                          <div className="text-lg sm:text-xl lg:text-2xl font-mono font-bold tracking-tight leading-none">
+                            {group.changePercent >= 0 ? "+" : ""}
+                            {group.changePercent.toFixed(2)}%
+                          </div>
+                          <div className="text-xs sm:text-sm font-mono font-semibold opacity-90 mt-1 truncate">
+                            {sizingBasis === "quantity"
+                              ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(group.value)} acc.`
+                              : formatCurrency(group.dollarValue)}
+                          </div>
+                        </div>
+
+                        {/* Bottom: Top holdings & P/L */}
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-mono opacity-80 border-t border-white/10 pt-1.5 w-full">
+                          <span className="truncate">{topTickers}</span>
+                          <span className="shrink-0">
+                            {group.changeDollar >= 0 ? "+" : ""}
+                            {formatCompactValue(group.changeDollar, "value")}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })
+          )}
+        </div>
       ) : (
-        /* MODE 2: CLASSIC SINGLE-MOSAIC HEATMAP */
+        /* MODE 3: CLASSIC SINGLE-MOSAIC HEATMAP */
         <div
           ref={classicContainerRef}
           className="relative flex-1 h-[56dvh] min-h-[380px] sm:h-[60dvh] sm:min-h-[480px] lg:h-[66dvh] lg:min-h-[540px] landscape-heatmap-shell bg-zinc-950 overflow-hidden cursor-crosshair border border-zinc-900 touch-manipulation"

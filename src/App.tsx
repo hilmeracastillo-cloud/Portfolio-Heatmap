@@ -800,7 +800,7 @@ export default function App() {
         </div>
 
         {/* REAL HEATMAP VISUALIZER BOX */}
-        <div className="flex-1 bg-[#111111] border border-[#222222] rounded overflow-hidden flex flex-col shadow-xl h-[56dvh] min-h-[380px] sm:h-[60dvh] sm:min-h-[480px] lg:h-[66dvh] lg:min-h-[540px] landscape-heatmap-shell">
+        <div className="flex-1 bg-[#111111] border border-[#222222] rounded overflow-hidden flex flex-col shadow-xl">
           <Heatmap
             stocks={stocks}
             searchQuery={searchQuery}

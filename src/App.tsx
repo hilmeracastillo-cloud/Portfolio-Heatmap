@@ -106,6 +106,21 @@ export default function App() {
     }
   }, []);
 
+  // Lock background scroll and allow Escape key while side drawer is open
+  useEffect(() => {
+    if (!isSidePanelOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsSidePanelOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isSidePanelOpen]);
+
   // --- Live-Simulation Loop ---
   useEffect(() => {
     if (isPaused) return;
@@ -553,111 +568,119 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#e0e0e0] flex flex-col antialiased">
+    <div className="min-h-dvh bg-[#050505] text-[#e0e0e0] flex flex-col antialiased overflow-x-hidden">
       {/* HEADER BAR */}
       <header className="border-b border-[#222222] bg-[#111111]" id="app-header">
-        <div className="max-w-[1600px] mx-auto px-6 py-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="max-w-[1600px] mx-auto safe-x py-3 sm:py-4 landscape-compact-header flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           
-          {/* Logo & Portfolio overview metadata */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#059669] flex items-center justify-center text-white shadow-lg shadow-emerald-990/20">
-              <Layers className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-white uppercase">
-                  PORTFOLIO <span className="text-[#10b981]">CASTILLO URIA</span>
-                </h1>
-                <span className="text-[10px] bg-[#10b981]/10 text-[#34d399] border border-[#10b981]/20 px-1.5 py-0.2 rounded font-sans uppercase font-bold">
-                  PRO
-                </span>
+          {/* Top Row on Mobile/Tablet: Logo + Search */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 xl:flex-1">
+            {/* Logo & Portfolio overview metadata */}
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-[#059669] flex items-center justify-center text-white shadow-lg shadow-emerald-990/20 shrink-0">
+                <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
-              <p className="text-xs text-zinc-500 font-medium">
-                Visualizador de variaciones en tiempo real para el portfolio cargado ({stocks.length} activos)
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <h1 className="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white uppercase truncate">
+                    PORTFOLIO <span className="text-[#10b981]">CASTILLO URIA</span>
+                  </h1>
+                  <span className="text-[9px] sm:text-[10px] bg-[#10b981]/10 text-[#34d399] border border-[#10b981]/20 px-1.5 py-0.2 rounded font-sans uppercase font-bold shrink-0">
+                    PRO
+                  </span>
+                </div>
+                <p className="text-[11px] sm:text-xs text-zinc-500 font-medium truncate">
+                  Visualizador en tiempo real ({stocks.length} activos)
+                </p>
+              </div>
             </div>
-          </div>
 
-          {/* SEARCH FIELD */}
-          <div className="relative max-w-sm w-full">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-500" />
-            <input
-              type="text"
-              placeholder="Buscar ticker (ej: AAPL, NVDA), compañía o sector..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full text-xs pl-9 pr-8 py-2 rounded bg-[#050505] border border-[#222222] text-[#e0e0e0] placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] transition-all font-sans"
-              id="ticker-search-input"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-2.5 text-[10px] text-zinc-500 hover:text-zinc-300 font-mono"
-              >
-                Clear
-              </button>
-            )}
+            {/* SEARCH FIELD */}
+            <div className="relative w-full sm:max-w-xs lg:max-w-sm shrink-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Buscar ticker (AAPL, NVDA) o sector..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full text-base md:text-xs pl-9 pr-12 py-1.5 sm:py-2 rounded bg-[#050505] border border-[#222222] text-[#e0e0e0] placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] transition-all font-sans"
+                id="ticker-search-input"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-zinc-400 hover:text-zinc-200 font-mono px-1 py-0.5"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
 
           {/* PRESETS & BASES */}
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             {/* Sizing basis selection */}
-            <div className="flex items-center gap-1 bg-[#050505] border border-[#222222] p-0.5 rounded">
+            <div className="flex items-center gap-0.5 bg-[#050505] border border-[#222222] p-0.5 rounded">
               <button
                 onClick={() => setSizingBasis("value")}
-                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all ${
+                className={`px-2 sm:px-2.5 py-1.5 sm:py-1 rounded text-[11px] font-medium transition-all whitespace-nowrap ${
                   sizingBasis === "value"
                     ? "bg-[#222222] text-white shadow-sm font-semibold"
                     : "text-zinc-500 hover:text-zinc-300"
                 }`}
               >
-                Tamaño por Valor Total
+                <span className="hidden sm:inline">Tamaño por Valor</span>
+                <span className="sm:hidden">Valor</span>
               </button>
               <button
                 onClick={() => setSizingBasis("quantity")}
-                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all ${
+                className={`px-2 sm:px-2.5 py-1.5 sm:py-1 rounded text-[11px] font-medium transition-all whitespace-nowrap ${
                   sizingBasis === "quantity"
                     ? "bg-[#222222] text-white shadow-sm font-semibold"
                     : "text-zinc-500 hover:text-zinc-300"
                 }`}
               >
-                Cantidad Acciones
+                <span className="hidden sm:inline">Cantidad Acciones</span>
+                <span className="sm:hidden">Acciones</span>
               </button>
             </div>
 
             {/* Quick Actions Reset */}
             <button
               onClick={handleResetToSystemDefaults}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#222222] bg-[#111111] hover:bg-[#18181b] text-zinc-300 hover:text-white transition-all text-[11px] font-medium"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded border border-[#222222] bg-[#111111] hover:bg-[#18181b] text-zinc-300 hover:text-white transition-all text-[11px] font-medium whitespace-nowrap"
               title="Restaurar portfolio original"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-zinc-400" />
-              Restaurar Nov 2026
+              <RotateCcw className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <span className="hidden sm:inline">Restaurar Nov 2026</span>
+              <span className="sm:hidden">Nov 2026</span>
             </button>
 
             {/* Real-Time Stock Quotes On Demand Button */}
             <button
               onClick={handleFetchRealtimeQuotes}
               disabled={isFetchingRealtime}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded border transition-all text-[11px] font-semibold cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded border transition-all text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
                 isFetchingRealtime
                   ? "bg-[#222222] border-[#333333] text-zinc-500"
                   : "bg-[#10b981]/15 border-[#10b981]/30 hover:bg-[#10b981]/25 text-[#34d399] hover:text-[#58f3be] shadow-sm active:translate-y-0.5"
               }`}
               title="Obtener cotizaciones en vivo reales desde Yahoo Finance"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isFetchingRealtime ? "animate-spin" : ""}`} />
-              {isFetchingRealtime ? "Actualizando..." : "Precios Reales (On-Demand)"}
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isFetchingRealtime ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">{isFetchingRealtime ? "Actualizando..." : "Precios Reales (On-Demand)"}</span>
+              <span className="sm:hidden">{isFetchingRealtime ? "Cargando..." : "Precios Reales"}</span>
             </button>
 
             {/* Slider / Drawer Open Button */}
             <button
               onClick={() => setIsSidePanelOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#10b981]/40 bg-[#064e3b]/10 hover:bg-[#064e3b]/20 text-[#34d399] hover:text-[#58f3be] transition-all text-[11px] font-semibold cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded border border-[#10b981]/40 bg-[#064e3b]/10 hover:bg-[#064e3b]/20 text-[#34d399] hover:text-[#58f3be] transition-all text-[11px] font-semibold cursor-pointer whitespace-nowrap ml-auto sm:ml-0"
               title="Abrir panel de transacciones, sectores y detalles de acciones"
             >
-              <Briefcase className="w-3.5 h-3.5" />
-              <span>Transacciones y Sectores</span>
+              <Briefcase className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Transacciones y Sectores</span>
+              <span className="sm:hidden">Panel</span>
             </button>
           </div>
 
@@ -665,17 +688,17 @@ export default function App() {
       </header>
 
       {/* WORKSPACE & DASHBOARD PANEL */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 flex flex-col gap-4" id="dashboard-workspace">
+      <main className="flex-1 max-w-[1600px] w-full mx-auto safe-x py-3 sm:py-4 landscape-compact-main flex flex-col gap-3 sm:gap-4" id="dashboard-workspace">
         
         {/* VALUE BANNER CARD */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#111111] border border-[#222222] p-5 rounded relative overflow-hidden" id="financial-statistics-banner">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 landscape-stats-grid gap-3 sm:gap-4 bg-[#111111] border border-[#222222] p-3.5 sm:p-5 rounded relative overflow-hidden" id="financial-statistics-banner">
           
-          <div className="flex flex-col justify-between">
+          <div className="flex flex-col justify-between min-w-0">
             <div>
               <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider block mb-1">
                 VALORACIÓN TOTAL DEL PORTFOLIO (USD)
               </span>
-              <div className="text-3xl font-bold font-display tracking-tight text-white mb-1 font-mono">
+              <div className="text-2xl sm:text-2xl lg:text-3xl font-bold font-display tracking-tight text-white mb-1 font-mono truncate">
                 {formatCurrency(totalValue)}
               </div>
             </div>
@@ -685,8 +708,8 @@ export default function App() {
             <div className="mt-1 flex flex-col gap-1">
               {lastRealtimeUpdate && (
                 <span className="text-[9px] text-[#34d399]/90 font-mono flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-[#34d399] rounded-full animate-pulse inline-block" />
-                  Yahoo Real: {lastRealtimeUpdate} (Simulado pausado)
+                  <span className="w-1.5 h-1.5 bg-[#34d399] rounded-full animate-pulse inline-block shrink-0" />
+                  <span className="truncate">Yahoo Real: {lastRealtimeUpdate}</span>
                 </span>
               )}
               {realtimeError && (
@@ -697,14 +720,14 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between border-l border-[#222222] pl-0 md:pl-5">
+          <div className="flex flex-col justify-between border-t sm:border-t-0 sm:border-l border-[#222222] pt-3 sm:pt-0 sm:pl-4 lg:pl-5 min-w-0">
             <div>
               <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider block mb-1">
                 VARIACIÓN EN SESIÓN EN VIVO
               </span>
-              <div className={`text-2xl font-bold font-mono tracking-tight flex items-center gap-1.5 ${isProfit ? "text-[#34d399]" : "text-[#f43f5e]"}`}>
-                {isProfit ? <TrendingUp className="w-6 h-6 animate-pulse" /> : <TrendingDown className="w-6 h-6" />}
-                <span>{isProfit ? "+" : ""}{formatCurrency(sessionProfitLossDollar)}</span>
+              <div className={`text-xl sm:text-2xl font-bold font-mono tracking-tight flex items-center gap-1.5 ${isProfit ? "text-[#34d399]" : "text-[#f43f5e]"}`}>
+                {isProfit ? <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 animate-pulse shrink-0" /> : <TrendingDown className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />}
+                <span className="truncate">{isProfit ? "+" : ""}{formatCurrency(sessionProfitLossDollar)}</span>
               </div>
               <div className={`text-xs font-mono font-medium ${isProfit ? "text-[#34d399]/80" : "text-[#f43f5e]/80"}`}>
                 {isProfit ? "+" : ""}{sessionProfitLossPercent.toFixed(2)}% desde arranque
@@ -713,47 +736,45 @@ export default function App() {
             <div className="mt-2">
               <button
                 onClick={handleResetSessionBaseline}
-                className="text-[9px] font-semibold text-[#34d399] bg-[#10b981]/5 hover:bg-[#10b981]/10 border border-[#10b981]/10 px-2 py-0.5 rounded transition-all font-mono"
+                className="text-[9px] font-semibold text-[#34d399] bg-[#10b981]/5 hover:bg-[#10b981]/10 border border-[#10b981]/10 px-2 py-1 rounded transition-all font-mono"
               >
                 Fijar base de inicio (Reset P&L)
               </button>
             </div>
           </div>
 
-          <div className="bg-[#050505] rounded p-3 border border-[#222222] flex flex-col justify-between">
-            <div className="flex items-center gap-1 text-[11px] text-zinc-400 font-medium whitespace-nowrap">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500" />
-              <span>SIMULADOR DE MERCADO</span>
+          <div className="bg-[#050505] rounded p-3 border border-[#222222] flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 text-[11px] text-zinc-400 font-medium whitespace-nowrap">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                <span>SIMULADOR DE MERCADO</span>
+              </div>
+              <span className="text-[10px] font-mono text-zinc-400">
+                {(tickSpeed / 1000).toFixed(1)}s
+              </span>
             </div>
 
             {/* MARKET SPEED & STATE */}
-            <div className="space-y-2 mt-2">
-              <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="text-zinc-500">Dirección:</span>
-                <span className="text-zinc-300 font-medium capitalize flex items-center gap-1">
-                  <span className={`w-1.5 h-1.5 rounded-full ${
-                    marketMode === "bullish" ? "bg-[#34d399]" :
-                    marketMode === "bearish" ? "bg-[#f43f5e]" :
-                    marketMode === "volatile" ? "bg-amber-400" : "bg-zinc-400"
-                  }`} />
-                  {marketMode === "bullish" && "Alcista 👍"}
-                  {marketMode === "bearish" && "Bajista 👎"}
-                  {marketMode === "volatile" && "Volátil 🔥"}
-                  {marketMode === "sideways" && "Lateral 📈"}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="text-zinc-500 font-sans">Velocidad:</span>
-                <span className="text-zinc-300">{(tickSpeed / 1000).toFixed(1)}s / tick</span>
-              </div>
+            <div className="flex items-center justify-between text-[11px] font-mono mt-2">
+              <span className="text-zinc-500 font-sans">Dirección:</span>
+              <span className="text-zinc-300 font-medium capitalize flex items-center gap-1">
+                <span className={`w-1.5 h-1.5 rounded-full ${
+                  marketMode === "bullish" ? "bg-[#34d399]" :
+                  marketMode === "bearish" ? "bg-[#f43f5e]" :
+                  marketMode === "volatile" ? "bg-amber-400" : "bg-zinc-400"
+                }`} />
+                {marketMode === "bullish" && "Alcista 👍"}
+                {marketMode === "bearish" && "Bajista 👎"}
+                {marketMode === "volatile" && "Volátil 🔥"}
+                {marketMode === "sideways" && "Lateral 📈"}
+              </span>
             </div>
 
             {/* QUICK BUTTONS */}
             <div className="flex items-center justify-between gap-2 mt-2">
               <button
                 onClick={() => setIsPaused(!isPaused)}
-                className={`flex-1 flex items-center justify-center gap-1 py-1 rounded text-[10px] font-bold tracking-wider transition-all uppercase ${
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded text-[10px] font-bold tracking-wider transition-all uppercase cursor-pointer ${
                   isPaused 
                     ? "bg-[#10b981]/10 hover:bg-[#10b981]/20 text-[#34d399] border border-[#10b981]/20" 
                     : "bg-[#f43f5e]/10 hover:bg-[#f43f5e]/20 text-[#f43f5e] border border-[#f43f5e]/20"
@@ -779,7 +800,7 @@ export default function App() {
         </div>
 
         {/* REAL HEATMAP VISUALIZER BOX */}
-        <div className="flex-1 bg-[#111111] border border-[#222222] rounded overflow-hidden flex flex-col shadow-xl min-h-[500px] md:min-h-[620px]">
+        <div className="flex-1 bg-[#111111] border border-[#222222] rounded overflow-hidden flex flex-col shadow-xl h-[56dvh] min-h-[380px] sm:h-[60dvh] sm:min-h-[480px] lg:h-[66dvh] lg:min-h-[540px] landscape-heatmap-shell">
           <Heatmap
             stocks={stocks}
             searchQuery={searchQuery}
@@ -787,22 +808,24 @@ export default function App() {
             onSelectStock={handleSelectStock}
             hoveredStock={hoveredStock}
             onHoverStock={setHoveredStock}
+            isPaused={isPaused}
+            lastRealtimeUpdate={lastRealtimeUpdate}
           />
         </div>
 
         {/* LOWER STATUS AND CONTROL ROW */}
-        <div className="flex flex-wrap items-center justify-between gap-4 p-4 border border-[#222222] bg-[#111111] rounded text-xs text-zinc-500 font-mono">
-          <div className="flex items-center gap-1.5">
-            <Flame className="w-4 h-4 text-orange-500/80" />
-            <span>Simular sesion:</span>
-            <div className="flex items-center gap-1.5 ml-1">
+        <div className="flex flex-col sm:flex-row flex-wrap sm:items-center justify-between gap-3 p-3 sm:p-4 border border-[#222222] bg-[#111111] rounded text-xs text-zinc-500 font-mono">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Flame className="w-4 h-4 text-orange-500/80 shrink-0" />
+            <span>Simular sesión:</span>
+            <div className="flex flex-wrap items-center gap-1.5">
               {(["bullish", "bearish", "volatile", "sideways"] as const).map((mode) => (
                 <button
                   key={`mode-btn-${mode}`}
                   onClick={() => setMarketMode(mode)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all uppercase ${
+                  className={`px-2 py-1 rounded text-[10px] font-semibold transition-all uppercase cursor-pointer ${
                     marketMode === mode 
-                      ? "bg-[#10b981]/10 text-[#34d399] border border-[#10b981]/20 px-2 py-0.5" 
+                      ? "bg-[#10b981]/10 text-[#34d399] border border-[#10b981]/20" 
                       : "bg-[#050505] border border-[#222222] text-zinc-500 hover:text-zinc-400"
                   }`}
                 >
@@ -824,9 +847,9 @@ export default function App() {
               step="500"
               value={tickSpeed}
               onChange={(e) => setTickSpeed(parseInt(e.target.value))}
-              className="w-24 accent-[#10b981] cursor-pointer h-1 rounded bg-[#050505]"
+              className="flex-1 sm:flex-none sm:w-28 accent-[#10b981] cursor-pointer h-1.5 rounded bg-[#050505]"
             />
-            <span className="text-zinc-400">{(tickSpeed / 1000).toFixed(1)}s</span>
+            <span className="text-zinc-400 w-9 text-right">{(tickSpeed / 1000).toFixed(1)}s</span>
           </div>
         </div>
 
@@ -842,30 +865,31 @@ export default function App() {
 
       {/* RESPONSIVE DRAWER / SIDE OVER PANEL */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-full sm:max-w-md md:max-w-lg bg-[#111111] border-l border-[#222222] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 right-0 z-50 h-dvh w-full max-w-[100vw] sm:max-w-md md:max-w-lg bg-[#111111] border-l border-[#222222] shadow-2xl flex flex-col safe-drawer transform transition-transform duration-300 ease-in-out ${
           isSidePanelOpen ? "translate-x-0" : "translate-x-full"
         }`}
         id="responsive-drawer-overlay"
       >
         {/* HEADER of Drawer */}
-        <div className="flex items-center justify-between p-4 border-b border-[#222222] bg-[#16161a]">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-[#34d399]" />
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+        <div className="flex items-center justify-between px-4 py-3 sm:p-4 landscape-drawer-pad border-b border-[#222222] bg-[#16161a] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <SlidersHorizontal className="w-4 h-4 text-[#34d399] shrink-0" />
+            <h2 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider truncate">
               Herramientas y Operaciones
             </h2>
           </div>
           <button
             onClick={() => setIsSidePanelOpen(false)}
-            className="p-1.5 text-xs rounded border border-[#222222] text-zinc-400 hover:text-white bg-[#050505] transition-all"
+            className="p-2 text-xs rounded border border-[#222222] text-zinc-400 hover:text-white bg-[#050505] transition-all cursor-pointer"
             title="Cerrar panel"
+            aria-label="Cerrar panel"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* TABS OF SIDEBAR */}
-        <div className="flex items-center border-b border-[#222222] bg-[#141416] p-2 gap-1" id="drawer-tab-navigation">
+        <div className="flex items-center border-b border-[#222222] bg-[#141416] p-1.5 sm:p-2 gap-1 shrink-0" id="drawer-tab-navigation">
           <button
             onClick={() => setActiveTab("selected")}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded text-xs font-semibold transition-all ${
@@ -965,7 +989,7 @@ export default function App() {
                       <span>Ajustar Posición en Portfolio</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <label className="text-[9px] font-bold text-zinc-500 uppercase">Cantidad Acciones</label>
                         <input
@@ -973,8 +997,8 @@ export default function App() {
                           step="any"
                           value={editQuantityVal}
                           onChange={(e) => setEditQuantityVal(e.target.value)}
-                          placeholder="756.48"
-                          className="w-full text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-1.5 text-zinc-100 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
+                          placeholder="674.649"
+                          className="w-full text-base md:text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-2 md:py-1.5 text-zinc-100 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
                         />
                       </div>
                       <div className="space-y-1">
@@ -984,8 +1008,8 @@ export default function App() {
                           step="any"
                           value={editPriceVal}
                           onChange={(e) => setEditPriceVal(e.target.value)}
-                          placeholder="182.5"
-                          className="w-full text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-1.5 text-zinc-100 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
+                          placeholder="345.51"
+                          className="w-full text-base md:text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-2 md:py-1.5 text-zinc-100 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
                         />
                       </div>
                     </div>
@@ -1042,7 +1066,7 @@ export default function App() {
                 </div>
 
                 <form onSubmit={handleAddNewStock} className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="text-[9px] font-bold text-zinc-500 uppercase">Ticker</label>
                       <input
@@ -1050,7 +1074,7 @@ export default function App() {
                         placeholder="ej: MET"
                         value={addNewTicker}
                         onChange={(e) => setAddNewTicker(e.target.value)}
-                        className="w-full text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
+                        className="w-full text-base md:text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-2 md:py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
                       />
                     </div>
                     <div className="space-y-1">
@@ -1060,7 +1084,7 @@ export default function App() {
                         placeholder="ej: Meta Plat."
                         value={addNewName}
                         onChange={(e) => setAddNewName(e.target.value)}
-                        className="w-full text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981]"
+                        className="w-full text-base md:text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-2 md:py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981]"
                       />
                     </div>
                   </div>
@@ -1070,7 +1094,7 @@ export default function App() {
                     <select
                       value={addNewSector}
                       onChange={(e) => setAddNewSector(e.target.value)}
-                      className="w-full text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-1.5 text-zinc-300 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] cursor-pointer"
+                      className="w-full text-base md:text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-2 md:py-1.5 text-zinc-300 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] cursor-pointer"
                     >
                       {Object.keys(SECTOR_COLORS).map((sec) => (
                         <option key={`opt-sec-${sec}`} className="bg-[#111111]" value={sec}>{sec}</option>
@@ -1078,7 +1102,7 @@ export default function App() {
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="text-[9px] font-bold text-zinc-500 uppercase">Acciones / Qty</label>
                       <input
@@ -1087,7 +1111,7 @@ export default function App() {
                         placeholder="ej: 100"
                         value={addNewQuantity}
                         onChange={(e) => setAddNewQuantity(e.target.value)}
-                        className="w-full text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
+                        className="w-full text-base md:text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-2 md:py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
                       />
                     </div>
                     <div className="space-y-1">
@@ -1098,7 +1122,7 @@ export default function App() {
                         placeholder="ej: 150"
                         value={addNewPrice}
                         onChange={(e) => setAddNewPrice(e.target.value)}
-                        className="w-full text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
+                        className="w-full text-base md:text-xs bg-[#050505] border border-[#222222] rounded px-2.5 py-2 md:py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:ring-1 focus:ring-[#10b981] focus:border-[#10b981] font-mono"
                       />
                     </div>
                   </div>
@@ -1204,13 +1228,13 @@ export default function App() {
               </div>
 
               {/* Progress bars list for each sector */}
-              <div className="space-y-3.5 max-h-[380px] overflow-y-auto pr-1">
+              <div className="space-y-3.5 pr-1">
                 {sectorMetricsList.map((metric) => {
                   return (
                     <div key={`sector-bar-${metric.sector}`} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-mono">
-                        <span className="text-zinc-300 font-bold truncate max-w-[170px]">{metric.sector}</span>
-                        <span className="text-zinc-400">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="text-zinc-300 font-bold truncate">{metric.sector}</span>
+                        <span className="text-zinc-400 shrink-0">
                           {formatCurrency(metric.value)} ({metric.percentage.toFixed(1)}%)
                         </span>
                       </div>
@@ -1232,9 +1256,9 @@ export default function App() {
                   <span>Métricas clave de balance:</span>
                   <span>PRO RESUMEN</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span>Sector líder:</span>
-                  <span className="font-bold text-zinc-200 truncate max-w-[180px]">
+                  <span className="font-bold text-zinc-200 truncate">
                     {sectorMetricsList[0]?.sector || "Ninguno"}
                   </span>
                 </div>
@@ -1250,21 +1274,21 @@ export default function App() {
         </div>
 
         {/* DRAWER FOOTER UTILITY */}
-        <div className="p-4 border-t border-[#222222] bg-[#16161a] mt-auto flex items-center justify-between text-[10px] text-zinc-500 font-mono">
-          <span>Deslice o haga clic fuera para salir</span>
+        <div className="px-4 py-2.5 sm:p-4 landscape-drawer-pad border-t border-[#222222] bg-[#16161a] mt-auto shrink-0 flex items-center justify-between text-[10px] text-zinc-500 font-mono">
+          <span>Toca fuera para cerrar</span>
           <span className="text-[#34d399] font-bold">Modo Portátil</span>
         </div>
       </div>
 
       {/* FOOTER BAR */}
-      <footer className="border-t border-[#222222] bg-[#111111] py-4 px-6 text-center text-xs text-zinc-500 mt-auto" id="app-footer-bar">
+      <footer className="border-t border-[#222222] bg-[#111111] py-3.5 sm:py-4 safe-x safe-bottom text-center text-xs text-zinc-500 mt-auto" id="app-footer-bar">
         <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
           <p>© 2026 Portfolio Castillo Uria. Desarrollado con precisión matemática de mosaico squarificado.</p>
-          <div className="flex items-center gap-3 font-mono text-[10px]">
-            <span>Datos móviles actualizados constantemente</span>
-            <span className="text-zinc-700">|</span>
-            <span className="text-[#34d399] hover:underline cursor-pointer flex items-center gap-0.5">
-              Acerca de Finviz Style
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px]">
+            <span>Adaptado para móvil, tablet y escritorio</span>
+            <span className="text-zinc-700 hidden sm:inline">|</span>
+            <span className="text-[#34d399] flex items-center gap-0.5">
+              Finviz Style
               <ExternalLink className="w-3 h-3" />
             </span>
           </div>

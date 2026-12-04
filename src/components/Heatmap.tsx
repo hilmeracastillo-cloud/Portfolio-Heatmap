@@ -11,6 +11,8 @@ interface HeatmapProps {
   onSelectStock: (stock: Stock) => void;
   hoveredStock: Stock | null;
   onHoverStock: (stock: Stock | null) => void;
+  isPaused?: boolean;
+  lastRealtimeUpdate?: string | null;
 }
 
 export default function Heatmap({
@@ -20,27 +22,55 @@ export default function Heatmap({
   onSelectStock,
   hoveredStock,
   onHoverStock,
+  isPaused = true,
+  lastRealtimeUpdate = null,
 }: HeatmapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 });
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
   const [activeTooltipStock, setActiveTooltipStock] = useState<Stock | null>(null);
 
-  // Responsive Resize Observer
+  // Responsive Resize Observer + orientationchange recalculation for phones/tablets
   useEffect(() => {
-    if (!containerRef.current) return;
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setDimensions((prev) =>
+          Math.abs(prev.width - rect.width) > 0.5 || Math.abs(prev.height - rect.height) > 0.5
+            ? { width: rect.width, height: rect.height }
+            : prev
+        );
+      }
+    };
+
+    updateSize();
 
     const observer = new ResizeObserver((entries) => {
       if (!entries || entries.length === 0) return;
       const { width, height } = entries[0].contentRect;
-      // We want to make sure we don't have 0 width or height on load
       if (width > 0 && height > 0) {
         setDimensions({ width, height });
       }
     });
 
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    observer.observe(el);
+
+    const handleOrientation = () => {
+      requestAnimationFrame(updateSize);
+      setTimeout(updateSize, 150);
+    };
+
+    window.addEventListener("resize", updateSize);
+    window.addEventListener("orientationchange", handleOrientation);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateSize);
+      window.removeEventListener("orientationchange", handleOrientation);
+    };
   }, []);
 
   // Group stocks by sector
@@ -87,8 +117,9 @@ export default function Heatmap({
     const sectorStocks = sectorsMap[sectorRect.id] || [];
     
     // We deduct some height for the sector title if the sector box is tall enough
-    const hasHeader = sectorRect.h > 24 && sectorRect.w > 60;
-    const headerHeight = hasHeader ? 22 : 0;
+    const isCompactViewport = dimensions.width < 640 || dimensions.height < 360;
+    const hasHeader = sectorRect.h > (isCompactViewport ? 22 : 24) && sectorRect.w > (isCompactViewport ? 48 : 60);
+    const headerHeight = hasHeader ? (isCompactViewport ? 18 : 22) : 0;
     
     const stockNodes: TreemapNode[] = sectorStocks.map((s) => ({
       id: s.ticker,
@@ -138,10 +169,12 @@ export default function Heatmap({
     const x = e.clientX - bounds.left;
     const y = e.clientY - bounds.top;
     
-    // Position tooltip offset from cursor
+    // Position tooltip safely inside container bounds
+    const tooltipW = 256;
+    const tooltipH = 195;
     setTooltipPos({
-      x: x + 15 + 200 > dimensions.width ? x - 215 : x + 15,
-      y: y + 15 + 180 > dimensions.height ? y - 180 : y + 15,
+      x: Math.max(8, x + 15 + tooltipW > dimensions.width ? x - tooltipW - 15 : x + 15),
+      y: Math.max(8, y + 15 + tooltipH > dimensions.height ? y - tooltipH - 10 : y + 15),
     });
   };
 
@@ -163,35 +196,62 @@ export default function Heatmap({
     }).format(val);
   };
 
+  const formatCompactCurrency = (val: number) => {
+    if (sizingBasis === "quantity") {
+      return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(val);
+    }
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(val);
+  };
+
   return (
     <div className="relative flex flex-col h-full select-none" id="heatmap-section">
       {/* Legend & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-b border-zinc-800 bg-zinc-900/60" id="heatmap-legend-bar">
-        <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-zinc-400" />
-          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-            Leyenda de Cambios (%):
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-2.5 border-b border-zinc-800 bg-zinc-900/60" id="heatmap-legend-bar">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <Layers className="w-3.5 h-3.5 text-zinc-400 shrink-0 hidden sm:block" />
+          <span className="text-[10px] sm:text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+            <span className="hidden sm:inline">Leyenda de Cambios (%):</span>
+            <span className="sm:hidden">Var. %:</span>
           </span>
-          <div className="flex items-center gap-1.5 ml-2 text-[10px] font-mono">
-            <span className="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold">-3%</span>
-            <span className="px-1.5 py-0.5 rounded bg-red-700 text-white">-2%</span>
-            <span className="px-1.5 py-0.5 rounded bg-red-800 text-zinc-200">-1%</span>
-            <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">0%</span>
-            <span className="px-1.5 py-0.5 rounded bg-emerald-800 text-zinc-200">+1%</span>
-            <span className="px-1.5 py-0.5 rounded bg-emerald-700 text-white">+2%</span>
-            <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">+3%</span>
+          <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-mono">
+            <span className="px-1 sm:px-1.5 py-0.5 rounded bg-red-600 text-white font-bold">-3%</span>
+            <span className="px-1 sm:px-1.5 py-0.5 rounded bg-red-700 text-white">-2%</span>
+            <span className="px-1 sm:px-1.5 py-0.5 rounded bg-red-800 text-zinc-200">-1%</span>
+            <span className="px-1 sm:px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">0%</span>
+            <span className="px-1 sm:px-1.5 py-0.5 rounded bg-emerald-800 text-zinc-200">+1%</span>
+            <span className="px-1 sm:px-1.5 py-0.5 rounded bg-emerald-700 text-white">+2%</span>
+            <span className="px-1 sm:px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">+3%</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-zinc-400">
+        <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-zinc-400">
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-zinc-500 animate-pulse" />
-            <span>Actualización en Vivo (Simulado)</span>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                !isPaused
+                  ? "bg-amber-400 animate-pulse"
+                  : lastRealtimeUpdate
+                  ? "bg-emerald-400"
+                  : "bg-zinc-500"
+              }`}
+            />
+            <span className="truncate">
+              {!isPaused
+                ? "Simulación en Vivo"
+                : lastRealtimeUpdate
+                ? `Yahoo Real (${lastRealtimeUpdate})`
+                : "Portafolio Base"}
+            </span>
           </div>
           {searchQuery && (
-            <div className="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded text-indigo-400 font-mono">
+            <div className="flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.5 rounded text-indigo-400 font-mono text-[10px]">
               <Sparkles className="w-3 h-3 animate-spin" />
-              <span>Buscando &quot;{searchQuery}&quot;</span>
+              <span className="truncate max-w-[110px]">&quot;{searchQuery}&quot;</span>
             </div>
           )}
         </div>
@@ -201,13 +261,15 @@ export default function Heatmap({
       <div
         ref={containerRef}
         onMouseMove={handleMouseMove}
-        className="relative flex-1 min-h-[350px] md:min-h-[480px] bg-zinc-950 overflow-hidden cursor-crosshair border border-zinc-900"
+        className="relative flex-1 min-h-[260px] bg-zinc-950 overflow-hidden cursor-crosshair border border-zinc-900 touch-manipulation"
         id="treemap-visualizer"
       >
         {/* Render Sectors outline */}
         {laidOutSectors.map((sector) => {
           const colorMeta = SECTOR_COLORS[sector.id] || { border: "border-zinc-800", bg: "bg-zinc-900/10", text: "text-zinc-500" };
-          const hasHeader = sector.h > 24 && sector.w > 60;
+          const isCompactViewport = dimensions.width < 640 || dimensions.height < 360;
+          const hasHeader = sector.h > (isCompactViewport ? 22 : 24) && sector.w > (isCompactViewport ? 48 : 60);
+          const showSectorValue = sector.w >= 105;
           
           return (
             <div
@@ -224,13 +286,15 @@ export default function Heatmap({
             >
               {hasHeader && (
                 <div
-                  className="px-2 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase select-none flex items-center justify-between border-b border-zinc-900/20 bg-zinc-900/40"
-                  style={{ height: "20px" }}
+                  className="px-1.5 sm:px-2 py-0.5 text-[8px] sm:text-[9px] font-bold tracking-wider text-zinc-400 uppercase select-none flex items-center justify-between gap-1 border-b border-zinc-900/20 bg-zinc-900/40"
+                  style={{ height: isCompactViewport ? "17px" : "20px" }}
                 >
                   <span className="truncate">{sector.id}</span>
-                  <span className="font-mono text-[8px] opacity-65 font-medium">
-                    {formatCurrency(sector.value)}
-                  </span>
+                  {showSectorValue && (
+                    <span className="font-mono text-[8px] opacity-70 font-medium shrink-0">
+                      {sector.w < 190 ? formatCompactCurrency(sector.value) : (sizingBasis === "quantity" ? new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(sector.value) : formatCurrency(sector.value))}
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -255,13 +319,25 @@ export default function Heatmap({
           const opacityClass = isSearching && !isMatched ? "opacity-20 saturate-50 scale-95" : "opacity-100";
           const queryHighlightClass = isMatched ? "ring-2 ring-indigo-400 z-10 shadow-lg shadow-indigo-500/20 scale-102" : "border-zinc-950/60";
 
-          // Text layout size gates
-          const showTicker = w >= 40 && h >= 25;
-          const showChange = w >= 50 && h >= 38;
-          const showPriceLabel = w >= 70 && h >= 55;
+          // Responsive text layout size gates for phone, tablet & desktop
+          const showTicker = w >= 28 && h >= 18;
+          const showChange = w >= 42 && h >= 32;
+          const showPriceLabel = w >= 66 && h >= 50;
 
-          const tickerFontSize = w < 60 ? "text-[10px]" : w < 100 ? "text-xs" : "text-sm md:text-base";
-          const percentFontSize = w < 60 ? "text-[8px]" : w < 100 ? "text-[10px]" : "text-xs";
+          const tickerFontSize =
+            w < 42 || h < 26
+              ? "text-[8px] leading-none"
+              : w < 64
+              ? "text-[10px] leading-tight"
+              : w < 105
+              ? "text-xs leading-tight"
+              : "text-sm md:text-base leading-tight";
+          const percentFontSize =
+            w < 54
+              ? "text-[8px] leading-none"
+              : w < 100
+              ? "text-[10px] leading-tight"
+              : "text-xs leading-tight";
 
           // Check if hovering
           const isHoveredSystemWide = hoveredStock && hoveredStock.ticker === stockData.ticker;
@@ -280,7 +356,7 @@ export default function Heatmap({
                 height: h,
               }}
               className={`
-                border overflow-hidden flex flex-col justify-center items-center font-sans tracking-tight rounded-sm transition-all duration-300 cursor-pointer
+                border overflow-hidden flex flex-col justify-center items-center font-sans tracking-tight rounded-sm transition-all duration-300 cursor-pointer touch-manipulation active:brightness-125
                 ${getStockColorClass(stockData)}
                 ${opacityClass}
                 ${queryHighlightClass}
@@ -325,7 +401,7 @@ export default function Heatmap({
               top: tooltipPos.y,
               pointerEvents: "none",
             }}
-            className="hidden md:block z-50 w-64 bg-zinc-900 border border-[#222222] rounded-lg shadow-2xl p-3.5 space-y-2.5 shadow-black/80 ring-1 ring-white/10"
+            className="hover-tooltip-only z-50 w-64 bg-zinc-900 border border-[#222222] rounded-lg shadow-2xl p-3.5 space-y-2.5 shadow-black/80 ring-1 ring-white/10"
             id="heatmap-floating-tooltip"
           >
             {/* Header */}

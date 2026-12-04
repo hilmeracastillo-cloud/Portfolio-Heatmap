@@ -8,10 +8,82 @@
 }
 
 /* Custom styles for high fidelity */
+html,
 body {
   font-family: var(--font-sans);
   background-color: #050505; /* Sleek Interface theme background */
   color: #e0e0e0; /* Sleek Interface theme text */
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Safe-area support for notched phones & tablets in portrait and landscape */
+.safe-x {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+@media (min-width: 640px) {
+  .safe-x {
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-drawer {
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Show floating hover tooltip ONLY on pointer/hover devices (never stuck on touch phones/tablets) */
+.hover-tooltip-only {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-tooltip-only {
+    display: block;
+  }
+}
+
+/* Phone landscape optimization (short viewport height <= 520px) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .landscape-compact-header {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+    gap: 0.5rem !important;
+  }
+
+  .landscape-compact-main {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+    gap: 0.5rem !important;
+  }
+
+  .landscape-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    padding: 0.625rem 0.75rem !important;
+    gap: 0.625rem !important;
+  }
+
+  .landscape-stats-grid > * {
+    grid-column: span 1 / span 1 !important;
+  }
+
+  .landscape-heatmap-shell {
+    height: calc(100dvh - 84px) !important;
+    min-height: 290px !important;
+  }
+
+  .landscape-drawer-pad {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
 }
 
 /* Smooth custom scrollbars */
